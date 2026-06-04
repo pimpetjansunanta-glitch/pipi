@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Stellar Hanzi: ผู้พิทักษ์ดวงดาว</title>
+    <!-- Tailwind CSS for modern responsive styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt (Thai) & Orbitron (Sci-Fi) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Prompt:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Vue 3 via CDN for fast state-driven mechanics -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background: #02020f;
+            color: #e2e8f0;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .scifi-font {
+            font-family: 'Orbitron', sans-serif;
+        }
+        /* Custom animated star background */
+        .stars {
+            background: radial-gradient(ellipse at bottom, #1b2735 0%, #090a0f 100%);
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: pulse-star 3s infinite ease-in-out;
+        }
+        @keyframes pulse-star {
+            0%, 100% { opacity: 0.3; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+        /* Cosmic glow elements */
+        .neon-glow-gold {
+            box-shadow: 0 0 15px rgba(245, 158, 11, 0.4);
+            border: 1px solid rgba(245, 158, 11, 0.6);
+        }
+        .neon-glow-cyan {
+            box-shadow: 0 0 15px rgba(6, 182, 212, 0.4);
+            border: 1px solid rgba(6, 182, 212, 0.6);
+        }
+        .glassmorphism {
+            background: rgba(15, 23, 42, 0.65);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        /* Planet float animation */
+        .float-planet {
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(3deg); }
+        }
+        /* Spaceship hyperspace transition warp */
+        .warp-speed {
+            animation: warp 0.5s ease-in-out;
+        }
+        @keyframes warp {
+            0% { transform: scale(1); filter: blur(0px); }
+            50% { transform: scale(1.15) translateY(-20px); filter: blur(4px); }
+            100% { transform: scale(1); filter: blur(0px); }
+        }
+        /* Customized Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.8);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #f59e0b;
+            border-radius: 3px;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-0 m-0">
+
+    <div id="app" class="relative w-full max-w-md h-[92vh] sm:h-[840px] rounded-3xl overflow-hidden glassmorphism shadow-2xl flex flex-col z-10 neon-glow-cyan">
+        
+        <!-- Stars layer inside App Container -->
+        <div class="absolute inset-0 z-0 overflow-hidden rounded-3xl pointer-events-none">
+            <div class="stars"></div>
+            <div v-for="n in 30" :key="n" class="star" 
+                 :style="{
+                    width: Math.random() * 3 + 'px', 
+                    height: Math.random() * 3 + 'px', 
+                    top: Math.random() * 100 + '%', 
+                    left: Math.random() * 100 + '%',
+                    animationDelay: Math.random() * 3 + 's'
+                 }">
+            </div>
+        </div>
+
+        <!-- APP HEADER (Top HUD) -->
+        <header v-if="currentScreen !== 'intro'" class="relative z-10 px-4 py-3 flex items-center justify-between border-b border-cyan-500/20 bg-slate-950/80 rounded-t-3xl">
+            <div class="flex items-center space-x-2">
+                <i class="fa-solid fa-user-astronaut text-cyan-400 text-lg animate-bounce"></i>
+                <div>
+                    <div class="text-xs text-cyan-300 font-bold scifi-font tracking-widest uppercase">PILOT COMMAND</div>
+                    <div class="text-[10px] text-gray-400">LV. {{ playerLevel }} Space Cadet</div>
+                </div>
+            </div>
+            
+            <!-- Fuel / Energy HUD -->
+            <div class="flex items-center space-x-3">
+                <div class="flex flex-col items-end">
+                    <span class="text-[10px] text-amber-400 font-bold scifi-font"><i class="fa-solid fa-gas-pump mr-1"></i>FUEL</span>
+                    <div class="w-16 bg-slate-800 h-2 rounded-full overflow-hidden border border-amber-500/30">
+                        <div class="bg-gradient-to-r from-amber-500 to-yellow-300 h-full transition-all duration-300" :style="{ width: fuel + '%' }"></div>
+                    </div>
+                </div>
+                <div class="text-right">
+                    <div class="text-[10px] text-cyan-400 font-bold scifi-font">LIGHTYEARS</div>
+                    <div class="text-sm font-black scifi-font text-white">{{ distance }} LY</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN SCREENS CONTAINER -->
+        <main class="relative z-10 flex-1 overflow-y-auto px-4 py-3 flex flex-col justify-between">
+            
+            <!-- 1. INTRO SCREEN -->
+            <div v-if="currentScreen === 'intro'" class="flex-1 flex flex-col justify-between py-10 text-center">
+                <div class="space-y-4">
+                    <div class="scifi-font text-cyan-400 text-xs tracking-[0.3em] font-bold uppercase">ASTRONOMY CHINESE ADVENTURE</div>
+                    <h1 class="text-4xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-cyan-400 via-amber-400 to-indigo-400 drop-shadow-lg py-2">
+                        STELLAR HANZI
+                    </h1>
+                    <p class="text-sm text-cyan-200/80 max-w-xs mx-auto">
+                        สวมบทบาทผู้พิทักษ์ดวงดาว ท่องกาแล็กซีด้วยพลังอักษรจีนโบราณและการสำรวจอวกาศสุดล้ำ!
+                    </p>
+                </div>
+
+                <!-- Animated Cosmic Hologram -->
+                <div class="relative w-48 h-48 mx-auto my-6 flex items-center justify-center">
+                    <div class="absolute inset-0 rounded-full border-4 border-dashed border-cyan-500/20 animate-spin" style="animation-duration: 20s;"></div>
+                    <div class="absolute inset-4 rounded-full border border-double border-amber-500/30 animate-spin" style="animation-duration: 10s; animation-direction: reverse;"></div>
+                    <div class="float-planet w-28 h-28 rounded-full bg-gradient-to-br from-indigo-600 via-purple-600 to-amber-500 flex items-center justify-center shadow-[0_0_40px_rgba(99,102,241,0.5)]">
+                        <span class="text-5xl text-white font-black">宇</span>
+                    </div>
+                </div>
+
+                <div class="space-y-3 px-6">
+                    <button @click="startGame" class="w-full py-4 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold rounded-2xl shadow-[0_0_20px_rgba(6,182,212,0.4)] transition-all transform active:scale-95 flex items-center justify-center space-x-2">
+                        <i class="fa-solid fa-rocket animate-pulse"></i>
+                        <span>เริ่มการเดินทาง (START)</span>
+                    </button>
+                    <p class="text-[11px] text-gray-400">
+                        *รองรับระบบการออกเสียงภาษาจีนกลาง (TTS)
+                    </p>
+                </div>
+            </div>
+
+            <!-- 2. GAME LOBBY / LEVEL SELECT SCREEN -->
+            <div v-if="currentScreen === 'lobby'" class="flex-1 flex flex-col justify-between py-2">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-bold text-cyan-300"><i class="fa-solid fa-map-marked-alt mr-2 text-amber-500"></i>เลือกภารกิจสำรวจ</h3>
+                        <span class="text-xs bg-cyan-950 text-cyan-300 px-3 py-1 rounded-full border border-cyan-500/30">
+                            ระดับคำศัพท์: {{ unlockedLevelsCount }} / 3
+                        </span>
+                    </div>
+
+                    <!-- Level Selector Cards -->
+                    <div class="space-y-3">
+                        <div v-for="level in levels" :key="level.id" 
+                             @click="selectLevel(level)"
+                             :class="[
+                                 'p-4 rounded-2xl transition-all duration-300 cursor-pointer border relative overflow-hidden group',
+                                 isLevelUnlocked(level.id) 
+                                 ? 'bg-slate-900/90 border-cyan-500/30 hover:border-amber-400 hover:shadow-[0_0_15px_rgba(245,158,11,0.2)]' 
+                                 : 'bg-slate-950/80 border-slate-800 opacity-60 pointer-events-none'
+                             ]">
+                            
+                            <!-- Locked Overlay Overlay -->
+                            <div v-if="!isLevelUnlocked(level.id)" class="absolute inset-0 bg-slate-950/40 backdrop-blur-sm flex items-center justify-center z-10">
+                                <i class="fa-solid fa-lock text-red-400 text-xl mr-2"></i>
+                                <span class="text-xs text-red-200">ปลดล็อกเมื่อสะสมครบ {{ level.requiredScore }} ปีแสง</span>
+                            </div>
+
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-12 h-12 rounded-xl flex items-center justify-center text-white" :style="{ background: level.color }">
+                                        <i :class="['fa-solid', level.icon, 'text-xl']"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-white group-hover:text-amber-300 transition-colors">{{ level.name }}</h4>
+                                        <p class="text-xs text-gray-400">{{ level.description }}</p>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-xs bg-slate-800 text-cyan-300 px-2.5 py-1 rounded-md border border-cyan-500/20 font-bold scifi-font">
+                                        {{ level.vocabCount }} คำศัพท์
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cosmic Quick Quiz Card -->
+                <div class="bg-indigo-950/40 border border-indigo-500/20 p-4 rounded-2xl text-center">
+                    <p class="text-xs text-indigo-300 mb-2">💡 แนะนำ: ใช้ "สมุดบันทึกดวงดาว" ด้านล่างเพื่อท่องจำคำศัพท์ก่อนทำภารกิจ!</p>
+                    <button @click="switchScreen('journal')" class="text-xs text-amber-400 hover:underline font-semibold">
+                        เปิดสมุดดวงดาวทันที <i class="fa-solid fa-arrow-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. ACTIVE QUIZ GAME SCREEN -->
+            <div v-if="currentScreen === 'game'" class="flex-1 flex flex-col justify-between py-1" :class="{ 'warp-speed': transitionActive }">
+                
+                <!-- Quiz HUD -->
+                <div class="flex items-center justify-between text-xs text-cyan-300 border-b border-cyan-500/10 pb-2">
+                    <button @click="backToLobby" class="hover:text-white flex items-center space-x-1">
+                        <i class="fa-solid fa-chevron-left"></i> <span>ถอยทัพ (Lobby)</span>
+                    </button>
+                    <div class="scifi-font font-bold">SECTOR: {{ activeLevel.name }}</div>
+                    <div class="font-bold">คําถามที่: {{ currentQuestionIndex + 1 }}/{{ quizSet.length }}</div>
+                </div>
+
+                <!-- Center Area: Space Target Rendering -->
+                <div class="my-3 flex-1 flex flex-col items-center justify-center text-center">
+                    
+                    <!-- SVG Planet Renderer with Glow -->
+                    <div class="relative w-36 h-36 mb-4 flex items-center justify-center">
+                        <div class="absolute inset-0 rounded-full bg-cyan-500/10 animate-ping" style="animation-duration: 3s;"></div>
+                        
+                        <!-- Dynamic Vector Graphic based on active vocab type -->
+                        <div class="float-planet z-10 w-28 h-28 rounded-full flex items-center justify-center shadow-2xl relative overflow-hidden"
+                             :style="{ background: currentQuestion.bgColor }">
+                            
+                            <!-- Saturn Ring Overlay -->
+                            <div v-if="currentQuestion.id === 'saturn'" class="absolute w-44 h-8 border-[6px] border-amber-300/60 rounded-full rotate-[-15deg] transform translate-y-[-2px] z-20 pointer-events-none"></div>
+                            
+                            <!-- Moon craters or details -->
+                            <div v-if="currentQuestion.id === 'moon'" class="absolute inset-0 opacity-20">
+                                <div class="absolute w-6 h-6 rounded-full bg-black top-4 left-6"></div>
+                                <div class="absolute w-4 h-4 rounded-full bg-black bottom-4 right-8"></div>
+                                <div class="absolute w-3 h-3 rounded-full bg-black top-12 right-12"></div>
+                            </div>
+                            
+                            <!-- Earth Continents -->
+                            <div v-if="currentQuestion.id === 'earth'" class="absolute inset-0 flex items-center justify-center opacity-30">
+                                <i class="fa-solid fa-earth-asia text-white text-7xl"></i>
+                            </div>
+
+                            <!-- Star / Sun flare -->
+                            <div v-if="currentQuestion.id === 'sun'" class="absolute inset-0 bg-gradient-to-tr from-amber-500 via-orange-600 to-yellow-300 animate-pulse"></div>
+
+                            <!-- Central Graphic icon -->
+                            <div class="z-30 text-white text-4xl">
+                                <i :class="['fa-solid', currentQuestion.icon]"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Astronomy Fact Panel -->
+                    <div class="bg-slate-950/90 rounded-2xl p-3 border border-slate-800 w-full mb-2">
+                        <h4 class="text-xs text-amber-400 font-bold tracking-wider uppercase mb-1">ข้อมูลจำเพาะดาราศาสตร์</h4>
+                        <p class="text-sm text-gray-200">{{ currentQuestion.fact }}</p>
+                    </div>
+
+                    <!-- Target Chinese Question Guidance -->
+                    <div class="text-cyan-300 font-bold mb-1 text-xs">ระบุชื่อเรียกภาษาจีนของเทหวัตถุนี้:</div>
+                </div>
+
+                <!-- Quiz Choice Buttons -->
+                <div class="grid grid-cols-2 gap-3 mb-2">
+                    <button v-for="(option, idx) in currentOptions" 
+                            :key="idx"
+                            @click="selectOption(option)"
+                            :disabled="answered"
+                            :class="[
+                                'p-4 rounded-xl font-bold transition-all transform flex flex-col items-center justify-center active:scale-95 relative overflow-hidden',
+                                answered 
+                                ? (option === currentQuestion.chinese ? 'bg-emerald-500/30 border-emerald-400 text-white' : 'bg-red-500/20 border-red-500/40 text-gray-400')
+                                : 'bg-slate-900 hover:bg-slate-800 border-slate-700 hover:border-cyan-400 text-white'
+                            ]"
+                            class="border">
+                        <!-- Hanzi (Big Font) -->
+                        <span class="text-2xl mb-1 tracking-wider">{{ option }}</span>
+                        <!-- Hidden Pinyin/Translate until answered -->
+                        <span v-if="answered" class="text-xs font-semibold text-cyan-300 scifi-font">{{ getPinyinForOption(option) }}</span>
+                        <span v-else class="text-[10px] text-gray-500">???</span>
+                    </button>
+                </div>
+
+                <!-- Answer Review Bar (Triggered after choice) -->
+                <div v-if="answered" class="p-3 rounded-xl flex items-center justify-between" 
+                     :class="isCorrect ? 'bg-emerald-950/70 border border-emerald-500/30' : 'bg-red-950/70 border border-red-500/30'">
+                    <div class="flex items-center space-x-2">
+                        <i v-if="isCorrect" class="fa-solid fa-circle-check text-emerald-400 text-xl"></i>
+                        <i v-else class="fa-solid fa-triangle-exclamation text-red-400 text-xl"></i>
+                        <div>
+                            <p class="text-xs font-bold" :class="isCorrect ? 'text-emerald-300' : 'text-red-300'">
+                                {{ isCorrect ? 'ถูกต้อง! ยานเร่งสปีดสู่อวกาศ' : 'ระบบขัดข้อง! คำตอบที่ถูกคือ:' }}
+                            </p>
+                            <p class="text-sm font-semibold text-white">
+                                {{ currentQuestion.chinese }} ({{ currentQuestion.pinyin }}) - {{ currentQuestion.translation }}
+                            </p>
+                        </div>
+                    </div>
+                    <button @click="pronounceWord(currentQuestion.chinese)" class="p-2 bg-slate-800 rounded-full hover:bg-slate-700 text-cyan-400">
+                        <i class="fa-solid fa-volume-high"></i>
+                    </button>
+                </div>
+
+                <!-- Next Control Button -->
+                <button v-if="answered" @click="nextQuestion" class="w-full mt-2 py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl flex items-center justify-center space-x-2">
+                    <span>{{ isLastQuestion ? 'เสร็จสิ้นภารกิจ' : 'เดินทางต่อไป' }}</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+
+            <!-- 4. VICTORY / MISSION SUMMARY SCREEN -->
+            <div v-if="currentScreen === 'victory'" class="flex-1 flex flex-col justify-between py-6 text-center">
+                <div class="space-y-4">
+                    <div class="text-5xl text-amber-400 animate-bounce"><i class="fa-solid fa-trophy"></i></div>
+                    <h2 class="text-2xl font-bold text-white">ภารกิจสำเร็จลุล่วง!</h2>
+                    <p class="text-sm text-cyan-300">คุณได้นำพายานอวกาศฝ่าฟันอุปสรรคดาราศาสตร์ได้สำเร็จ</p>
+                </div>
+
+                <!-- Flight Metrics Card -->
+                <div class="bg-slate-900/90 border border-cyan-500/30 rounded-2xl p-5 max-w-sm mx-auto w-full space-y-4">
+                    <h4 class="text-xs font-bold text-cyan-400 tracking-widest uppercase">บันทึกการบิน (FLIGHT LOG)</h4>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="border-r border-slate-800">
+                            <div class="text-2xl font-black text-amber-400 scifi-font">+{{ rewardDistance }}</div>
+                            <div class="text-[10px] text-gray-400">ระยะทางที่เดินทางได้ (LY)</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-black text-emerald-400 scifi-font">{{ Math.round((correctAnswersCount / quizSet.length) * 100) }}%</div>
+                            <div class="text-[10px] text-gray-400">ความแม่นยำภาษาจีน</div>
+                        </div>
+                    </div>
+                    <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-left">
+                        <p class="text-xs text-gray-400"><i class="fa-solid fa-info-circle mr-1 text-cyan-400"></i>คำศัพท์ที่ค้นพบใหม่ได้รับการบรรจุลงใน <strong>"สมุดบันทึกดวงดาว"</strong> แล้ว!</p>
+                    </div>
+                </div>
+
+                <div class="space-y-2">
+                    <button @click="backToLobby" class="w-full py-4 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white font-bold rounded-2xl shadow-[0_0_20px_rgba(6,182,212,0.4)] transition-all">
+                        รับรางวัล & กลับสู่ล็อบบี้
+                    </button>
+                </div>
+            </div>
+
+            <!-- 5. STAR JOURNAL (สมุดบันทึกดวงดาว) -->
+            <div v-if="currentScreen === 'journal'" class="flex-1 flex flex-col justify-between py-1">
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-lg font-bold text-amber-400"><i class="fa-solid fa-book-atlas mr-2"></i>สมุดบันทึกดวงดาว (Star Journal)</h3>
+                        <span class="text-xs bg-amber-950/40 text-amber-300 px-3 py-1 rounded-full border border-amber-500/30">
+                            ปลดล็อก {{ unlockedVocabCount }} / {{ database.length }} ดวง
+                        </span>
+                    </div>
+                    
+                    <p class="text-xs text-gray-400">กดปุ่มออกเสียง <i class="fa-solid fa-volume-high text-cyan-400"></i> เพื่อฟังสำเนียงอักษรจีนจากระบบดาวนำร่อง</p>
+                </div>
+
+                <!-- Dictionary Cards Scrolling Area -->
+                <div class="flex-1 my-3 overflow-y-auto max-h-[420px] space-y-3 pr-1">
+                    <div v-for="item in database" :key="item.id" 
+                         :class="[
+                             'p-3.5 rounded-xl border flex items-center justify-between transition-all relative overflow-hidden',
+                             isVocabUnlocked(item.id) 
+                             ? 'bg-slate-900/90 border-amber-500/20' 
+                             : 'bg-slate-950/60 border-slate-900 opacity-50'
+                         ]">
+                        
+                        <!-- Locked vocabulary overlay -->
+                        <div v-if="!isVocabUnlocked(item.id)" class="absolute inset-0 bg-slate-950/80 backdrop-blur-[1px] flex items-center justify-center space-x-2 z-10">
+                            <i class="fa-solid fa-lock text-slate-500 text-sm"></i>
+                            <span class="text-xs text-slate-400 font-semibold">สำรวจกลุ่มดาวระดับที่สูงขึ้นเพื่อปลดล็อก</span>
+                        </div>
+
+                        <div class="flex items-center space-x-3">
+                            <div class="w-12 h-12 rounded-lg flex items-center justify-center text-white text-xl" :style="{ background: item.bgColor }">
+                                <i :class="['fa-solid', item.icon]"></i>
+                            </div>
+                            <div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-xl font-bold text-white tracking-wider">{{ item.chinese }}</span>
+                                    <span class="text-xs font-semibold text-cyan-300 scifi-font">[{{ item.pinyin }}]</span>
+                                </div>
+                                <div class="text-xs text-gray-300 mt-0.5">แปล: <span class="text-amber-300 font-semibold">{{ item.translation }}</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Pronounce & Audio Synth button -->
+                        <button @click="pronounceWord(item.chinese)" class="p-2.5 bg-slate-800 hover:bg-slate-700 text-cyan-400 hover:text-white rounded-lg transition-colors flex items-center justify-center">
+                            <i class="fa-solid fa-volume-high text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bottom informational box -->
+                <div class="p-3 bg-slate-950/90 rounded-xl border border-slate-800 text-center">
+                    <span class="text-xs text-cyan-300 font-bold scifi-font">✨ เคล็ดลับดาราศาสตร์</span>
+                    <p class="text-[11px] text-gray-400 mt-1">อักษรจีนโบราณหลายคำมาจากการสังเกตรูปภาพดวงดาวบนท้องฟ้าจริง</p>
+                </div>
+            </div>
+
+            <!-- 6. HIGH SCORES / ACHIEVEMENTS SCREEN -->
+            <div v-if="currentScreen === 'achievements'" class="flex-1 flex flex-col justify-between py-1">
+                <div class="space-y-4">
+                    <h3 class="text-lg font-bold text-cyan-400"><i class="fa-solid fa-award mr-2"></i>ความสำเร็จของผู้พิทักษ์</h3>
+                    
+                    <div class="space-y-3">
+                        <div v-for="badge in achievements" :key="badge.id" 
+                             :class="[
+                                 'p-4 rounded-xl border flex items-center space-x-4 transition-all',
+                                 isBadgeUnlocked(badge.condition)
+                                 ? 'bg-slate-900 border-cyan-500/30'
+                                 : 'bg-slate-950/40 border-slate-900 opacity-40'
+                             ]">
+                            <div class="text-3xl" :class="isBadgeUnlocked(badge.condition) ? 'text-amber-400' : 'text-slate-600'">
+                                <i :class="['fa-solid', badge.icon]"></i>
+                            </div>
+                            <div>
+                                <h4 class="font-bold text-white text-sm">{{ badge.title }}</h4>
+                                <p class="text-xs text-gray-400">{{ badge.desc }}</p>
+                                <span class="text-[10px] uppercase font-bold tracking-wider" :class="isBadgeUnlocked(badge.condition) ? 'text-emerald-400' : 'text-gray-500'">
+                                    {{ isBadgeUnlocked(badge.condition) ? 'ปลดล็อกแล้ว' : 'ยังไม่ผ่านเงื่อนไข' }}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/40 p-4 rounded-xl text-center border border-slate-800">
+                    <p class="text-xs text-gray-400">สะสมระยะทางอวกาศเพื่ออัปเกรดสถานะยานรบและรับตราเกียรติยศเพิ่มขึ้น</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- APP BOTTOM NAVIGATION TABS -->
+        <nav v-if="currentScreen !== 'intro'" class="relative z-10 grid grid-cols-4 border-t border-cyan-500/20 bg-slate-950/90 rounded-b-3xl">
+            <button @click="switchScreen('lobby')" :class="['py-3 flex flex-col items-center justify-center space-y-1', currentScreen === 'lobby' || currentScreen === 'game' ? 'text-cyan-400 font-bold border-t-2 border-cyan-400' : 'text-gray-400']">
+                <i class="fa-solid fa-gamepad text-lg"></i>
+                <span class="text-[10px]">ภารกิจ</span>
+            </button>
+            <button @click="switchScreen('journal')" :class="['py-3 flex flex-col items-center justify-center space-y-1', currentScreen === 'journal' ? 'text-amber-400 font-bold border-t-2 border-amber-400' : 'text-gray-400']">
+                <i class="fa-solid fa-book-atlas text-lg"></i>
+                <span class="text-[10px]">สมุดบันทึก</span>
+            </button>
+            <button @click="switchScreen('achievements')" :class="['py-3 flex flex-col items-center justify-center space-y-1', currentScreen === 'achievements' ? 'text-cyan-400 font-bold border-t-2 border-cyan-400' : 'text-gray-400']">
+                <i class="fa-solid fa-award text-lg"></i>
+                <span class="text-[10px]">ความสำเร็จ</span>
+            </button>
+            <button @click="resetProgress" class="py-3 flex flex-col items-center justify-center space-y-1 text-red-400 hover:text-red-300">
+                <i class="fa-solid fa-rotate-left text-lg"></i>
+                <span class="text-[10px]">รีเซ็ต</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <!-- Cosmic Synthesizer and Game Logic Script -->
+    <script>
+        const { createApp, ref, computed, onMounted } = Vue;
+
+        createApp({
+            setup() {
+                // Audio Context variable for custom Sci-Fi Synth Beeps & Tones
+                let audioCtx = null;
+
+                // Game Database (Vocabulary & Astronomy Facts)
+                const database = ref([
+                    // Level 1: ระบบสุริยะพื้นฐาน (Solar System Core)
+                    { id: 'sun', level: 1, chinese: '太阳', pinyin: 'Tàiyáng', translation: 'ดวงอาทิตย์', fact: 'เป็นดาวฤกษ์ที่อยู่ใจกลางระบบสุริยะ และมีมวลคิดเป็น 99.8% ของระบบสุริยะทั้งหมด', icon: 'fa-sun', bgColor: 'radial-gradient(circle, #f97316 0%, #b91c1c 100%)' },
+                    { id: 'moon', level: 1, chinese: '月亮', pinyin: 'Yuèliang', translation: 'ดวงจันทร์', fact: 'เป็นดาวบริวารเพียงดวงเดียวของโลก มีความสว่างที่สุดในตอนกลางคืนรองจากดวงอาทิตย์', icon: 'fa-moon', bgColor: 'radial-gradient(circle, #94a3b8 0%, #475569 100%)' },
+                    { id: 'earth', level: 1, chinese: '地球', pinyin: 'Dìqiú', translation: 'โลก', fact: 'ดาวเคราะห์เพียงดวงเดียวในระบบสุริยะที่มีสภาพแวดล้อมเกื้อหนุนต่อสิ่งมีชีวิตและมีน้ำเป็นของเหลว', icon: 'fa-globe', bgColor: 'radial-gradient(circle, #0284c7 0%, #0369a1 100%)' },
+                    { id: 'star', level: 1, chinese: '星星', pinyin: 'Xīngxing', translation: 'ดวงดาว', fact: 'วัตถุท้องฟ้าที่มีแสงสว่างในตัวเอง ซึ่งสะท้อนประจุพลังงานนิวเคลียร์ฟิวชันอยู่ตลอดเวลา', icon: 'fa-star', bgColor: 'radial-gradient(circle, #eab308 0%, #ca8a04 100%)' },
+                    
+                    // Level 2: ดาวเคราะห์ชั้นนอก (Planetary Frontiers)
+                    { id: 'mercury', level: 2, chinese: '水星', pinyin: 'Shuǐxīng', translation: 'ดาวพุธ', fact: 'ดาวเคราะห์ที่อยู่ใกล้ดวงอาทิตย์มากที่สุดในระบบสุริยะ และเป็นดาวเคราะห์ที่เล็กที่สุด', icon: 'fa-circle', bgColor: 'radial-gradient(circle, #cbd5e1 0%, #64748b 100%)' },
+                    { id: 'venus', level: 2, chinese: '金星', pinyin: 'Jīnxīng', translation: 'ดาวศุกร์', fact: 'เป็นดาวเคราะห์ที่สว่างที่สุดบนท้องฟ้ายามค่ำคืน และร้อนที่สุดด้วยปรากฏการณ์เรือนกระจก', icon: 'fa-meteor', bgColor: 'radial-gradient(circle, #fdba74 0%, #c2410c 100%)' },
+                    { id: 'mars', level: 2, chinese: '火星', pinyin: 'Huǒxīng', translation: 'ดาวอังคาร', fact: 'ได้ฉายาว่าดาวเคราะห์สีแดง เพราะมีเหล็กออกไซด์ (สนิม) ปกคลุมพื้นผิวอยู่เป็นจำนวนมาก', icon: 'fa-circle-dot', bgColor: 'radial-gradient(circle, #ef4444 0%, #991b1b 100%)' },
+                    { id: 'saturn', level: 2, chinese: '土星', pinyin: 'Tǔxīng', translation: 'ดาวเสาร์', fact: 'เป็นดาวแก๊สยักษ์ขนาดใหญ่อันดับสองของระบบสุริยะ โดดเด่นด้วยวงแหวนน้ำแข็งและหินขนาดกว้าง', icon: 'fa-ring', bgColor: 'radial-gradient(circle, #fde047 0%, #854d0e 100%)' },
+                    
+                    // Level 3: ห้วงอวกาศลึก (Deep Space Oddity)
+                    { id: 'galaxy', level: 3, chinese: '银河', pinyin: 'Yínhé', translation: 'ทางช้างเผือก (กาแล็กซี)', fact: 'ระบบที่ประกอบด้วยดวงดาว ฝุ่น และแก๊สที่ยึดโยงอยู่ด้วยกันด้วยแรงโน้มถ่วงอันมหาศาล', icon: 'fa-cloud-meatball', bgColor: 'radial-gradient(circle, #a855f7 0%, #581c87 100%)' },
+                    { id: 'blackhole', level: 3, chinese: '黑洞', pinyin: 'Hēidòng', translation: 'หลุมดำ', fact: 'ขอบเขตของอวกาศที่มีแรงโน้มถ่วงรุนแรงมากจนไม่มีสิ่งใด แม้กระทั่งแสง จะเล็ดลอดออกมาได้', icon: 'fa-circle-hollow', bgColor: 'radial-gradient(circle, #334155 0%, #0f172a 100%)' },
+                    { id: 'nebula', level: 3, chinese: '星云', pinyin: 'Xīngyún', translation: 'เนบิวลา', fact: 'กลุ่มเมฆหมอกของฝุ่น แก๊ส และพลาสมาในอวกาศ ซึ่งเป็นแหล่งกำเนิดและจุดจบของดวงดาว', icon: 'fa-wind', bgColor: 'radial-gradient(circle, #ec4899 0%, #831843 100%)' },
+                    { id: 'comet', level: 3, chinese: '彗星', pinyin: 'Huìxīng', translation: 'ดาวหาง', fact: 'วัตถุขนาดเล็กประกอบด้วยน้ำแข็งคาร์บอนไดออกไซด์ และฝุ่นละอองที่เกิดเป็นหางยาวเมื่อใกล้ดวงอาทิตย์', icon: 'fa-shuttle-space', bgColor: 'radial-gradient(circle, #38bdf8 0%, #1e40af 100%)' }
+                ]);
+
+                // Level metadata
+                const levels = ref([
+                    { id: 1, name: 'ระบบสุริยะเริ่มต้น', description: 'สำรวจพระอาทิตย์ โลก และดวงดาวพื้นฐาน', icon: 'fa-user-astronaut', color: 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)', vocabCount: 4, requiredScore: 0 },
+                    { id: 2, name: 'แดนดาวเคราะห์วงโคจร', description: 'เดินทางไขปริศนาดาวเคราะห์ในระบบสุริยะของเรา', icon: 'fa-ring', color: 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)', vocabCount: 4, requiredScore: 120 },
+                    { id: 3, name: 'จักรวาลและห้วงอวกาศลึก', description: 'ผจญภัยสู่เนบิวลา หลุมดำ และกาแล็กซีแสนลึกลับ', icon: 'fa-user-ninja', color: 'linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%)', vocabCount: 4, requiredScore: 280 }
+                ]);
+
+                // Badge achievements system
+                const achievements = ref([
+                    { id: 'beginner', title: 'นักบินอวกาศฝึกหัด', desc: 'ปลดล็อกเมื่อเริ่มออกเดินทางครั้งแรก', icon: 'fa-paper-plane', condition: 'first_play' },
+                    { id: 'explorer', title: 'ผู้ค้นพบดินแดนใหม่', desc: 'เดินทางสะสมรวมมากกว่า 150 ปีแสง', icon: 'fa-compass', condition: 'distance_150' },
+                    { id: 'astronomer', title: 'ปราชญ์ดาราศาสตร์ซิง', desc: 'ปลดล็อกภารกิจขั้นสูงระดับ 3 ได้สำเร็จ', icon: 'fa-satellite', condition: 'unlock_lv3' }
+                ]);
+
+                // Game Reactive States
+                const currentScreen = ref('intro');
+                const playerLevel = ref(1);
+                const distance = ref(0);
+                const fuel = ref(100);
+                
+                const activeLevel = ref(null);
+                const quizSet = ref([]);
+                const currentQuestionIndex = ref(0);
+                const currentQuestion = computed(() => quizSet.value[currentQuestionIndex.value] || {});
+                const currentOptions = ref([]);
+                
+                const answered = ref(false);
+                const isCorrect = ref(false);
+                const transitionActive = ref(false);
+                const correctAnswersCount = ref(0);
+                const rewardDistance = ref(0);
+
+                // Initialize Web Speech Synthesizer on UI
+                const initAudio = () => {
+                    if (!audioCtx) {
+                        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    }
+                };
+
+                // Sound Generator (Web Audio API Synthesizer)
+                const playBeep = (type) => {
+                    initAudio();
+                    if (!audioCtx) return;
+
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    if (type === 'correct') {
+                        // High-pitched laser sci-fi beep
+                        osc.type = 'sine';
+                        osc.frequency.setValueAtTime(440, audioCtx.currentTime);
+                        osc.frequency.exponentialRampToValueAtTime(880, audioCtx.currentTime + 0.15);
+                        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.25);
+                        osc.start();
+                        osc.stop(audioCtx.currentTime + 0.25);
+                    } else if (type === 'wrong') {
+                        // Low warning buzz sound
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
+                        osc.frequency.linearRampToValueAtTime(80, audioCtx.currentTime + 0.3);
+                        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.35);
+                        osc.start();
+                        osc.stop(audioCtx.currentTime + 0.35);
+                    } else if (type === 'button') {
+                        // Subtle interface navigation click
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+                        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+                        osc.start();
+                        osc.stop(audioCtx.currentTime + 0.06);
+                    }
+                };
+
+                // Pronunciation Synthesizer using local Chinese engine
+                const pronounceWord = (word) => {
+                    playBeep('button');
+                    if ('speechSynthesis' in window) {
+                        const utterance = new SpeechSynthesisUtterance(word);
+                        utterance.lang = 'zh-CN'; // Set language parameters to Mainland Chinese
+                        utterance.rate = 0.8;      // Natural pace speed
+                        window.speechSynthesis.speak(utterance);
+                    } else {
+                        alert('ขออภัย ระบบเสียงพูดยังไม่พร้อมใช้งานในเบราว์เซอร์ของคุณ');
+                    }
+                };
+
+                // Navigation states
+                const switchScreen = (screenName) => {
+                    playBeep('button');
+                    currentScreen.value = screenName;
+                };
+
+                const startGame = () => {
+                    playBeep('button');
+                    currentScreen.value = 'lobby';
+                };
+
+                const backToLobby = () => {
+                    playBeep('button');
+                    currentScreen.value = 'lobby';
+                };
+
+                // Unlock criteria functions
+                const isLevelUnlocked = (levelId) => {
+                    const required = levels.value.find(l => l.id === levelId)?.requiredScore || 0;
+                    return distance.value >= required;
+                };
+
+                const isVocabUnlocked = (vocabId) => {
+                    const item = database.value.find(d => d.id === vocabId);
+                    if (!item) return false;
+                    return isLevelUnlocked(item.level);
+                };
+
+                const isBadgeUnlocked = (condition) => {
+                    if (condition === 'first_play') return distance.value >= 0;
+                    if (condition === 'distance_150') return distance.value >= 150;
+                    if (condition === 'unlock_lv3') return isLevelUnlocked(3);
+                    return false;
+                };
+
+                // Setup questions for selected space sector
+                const selectLevel = (level) => {
+                    playBeep('button');
+                    activeLevel.value = level;
+                    
+                    // Filter vocab elements belonging to selected level
+                    const levelVocab = database.value.filter(item => item.level === level.id);
+                    
+                    // Generate random sequence shuffle
+                    quizSet.value = [...levelVocab].sort(() => Math.random() - 0.5);
+                    currentQuestionIndex.value = 0;
+                    answered.value = false;
+                    correctAnswersCount.value = 0;
+                    rewardDistance.value = 0;
+
+                    generateOptions();
+                    currentScreen.value = 'game';
+                };
+
+                // Generate multi-choice questions options
+                const generateOptions = () => {
+                    const current = currentQuestion.value;
+                    const incorrects = database.value
+                        .filter(item => item.id !== current.id)
+                        .map(item => item.chinese);
+                    
+                    // Shuffle and extract 3 incorrect choices
+                    const selectedIncorrects = incorrects
+                        .sort(() => Math.random() - 0.5)
+                        .slice(0, 3);
+                    
+                    // Combine correct and incorrect elements randomly
+                    currentOptions.value = [current.chinese, ...selectedIncorrects]
+                        .sort(() => Math.random() - 0.5);
+                };
+
+                const getPinyinForOption = (option) => {
+                    const found = database.value.find(item => item.chinese === option);
+                    return found ? `${found.pinyin} (${found.translation})` : '';
+                };
+
+                // Choice submission logic
+                const selectOption = (selectedWord) => {
+                    if (answered.value) return;
+                    answered.value = true;
+                    
+                    if (selectedWord === currentQuestion.value.chinese) {
+                        isCorrect.value = true;
+                        correctAnswersCount.value++;
+                        playBeep('correct');
+                        
+                        // Increase statistics
+                        distance.value += 20; // 20 lightyears reward per correct response
+                        fuel.value = Math.min(100, fuel.value + 10);
+                    } else {
+                        isCorrect.value = false;
+                        playBeep('wrong');
+                        
+                        // Penalty decrease fuel
+                        fuel.value = Math.max(0, fuel.value - 25);
+                    }
+
+                    // Level Up logic
+                    if (distance.value >= 300) playerLevel.value = 4;
+                    else if (distance.value >= 180) playerLevel.value = 3;
+                    else if (distance.value >= 60) playerLevel.value = 2;
+
+                    saveProgress();
+                };
+
+                // Next question navigation logic
+                const nextQuestion = () => {
+                    transitionActive.value = true;
+                    playBeep('button');
+                    
+                    setTimeout(() => {
+                        transitionActive.value = false;
+                        if (currentQuestionIndex.value < quizSet.value.length - 1) {
+                            currentQuestionIndex.value++;
+                            answered.value = false;
+                            generateOptions();
+                        } else {
+                            // Calculate metrics summary page
+                            rewardDistance.value = correctAnswersCount.value * 20;
+                            currentScreen.value = 'victory';
+                        }
+                    }, 500);
+                };
+
+                const isLastQuestion = computed(() => {
+                    return currentQuestionIndex.value === quizSet.value.length - 1;
+                });
+
+                // Progressive State Storage Engine
+                const saveProgress = () => {
+                    localStorage.setItem('stellar_hanzi_distance', distance.value);
+                    localStorage.setItem('stellar_hanzi_level', playerLevel.value);
+                    localStorage.setItem('stellar_hanzi_fuel', fuel.value);
+                };
+
+                const loadProgress = () => {
+                    const savedDist = localStorage.getItem('stellar_hanzi_distance');
+                    const savedLevel = localStorage.getItem('stellar_hanzi_level');
+                    const savedFuel = localStorage.getItem('stellar_hanzi_fuel');
+
+                    if (savedDist !== null) distance.value = parseInt(savedDist);
+                    if (savedLevel !== null) playerLevel.value = parseInt(savedLevel);
+                    if (savedFuel !== null) fuel.value = parseInt(savedFuel);
+                };
+
+                const resetProgress = () => {
+                    if (confirm('คุณต้องการรีเซ็ตประวัติผู้พิทักษ์ดวงดาวกลับไปเริ่มต้นใหม่ใช่หรือไม่?')) {
+                        localStorage.removeItem('stellar_hanzi_distance');
+                        localStorage.removeItem('stellar_hanzi_level');
+                        localStorage.removeItem('stellar_hanzi_fuel');
+                        
+                        distance.value = 0;
+                        playerLevel.value = 1;
+                        fuel.value = 100;
+                        currentScreen.value = 'intro';
+                        playBeep('wrong');
+                    }
+                };
+
+                // Compute dynamically unlocked items counts
+                const unlockedLevelsCount = computed(() => {
+                    return levels.value.filter(l => isLevelUnlocked(l.id)).length;
+                });
+
+                const unlockedVocabCount = computed(() => {
+                    return database.value.filter(d => isVocabUnlocked(d.id)).length;
+                });
+
+                // Cycle-hook initialize
+                onMounted(() => {
+                    loadProgress();
+                });
+
+                return {
+                    database,
+                    levels,
+                    achievements,
+                    currentScreen,
+                    playerLevel,
+                    distance,
+                    fuel,
+                    activeLevel,
+                    quizSet,
+                    currentQuestionIndex,
+                    currentQuestion,
+                    currentOptions,
+                    answered,
+                    isCorrect,
+                    transitionActive,
+                    correctAnswersCount,
+                    rewardDistance,
+                    isLastQuestion,
+                    unlockedLevelsCount,
+                    unlockedVocabCount,
+                    
+                    startGame,
+                    backToLobby,
+                    switchScreen,
+                    selectLevel,
+                    selectOption,
+                    nextQuestion,
+                    getPinyinForOption,
+                    pronounceWord,
+                    isLevelUnlocked,
+                    isVocabUnlocked,
+                    isBadgeUnlocked,
+                    resetProgress
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
